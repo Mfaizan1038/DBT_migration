@@ -1,0 +1,122 @@
+version: 2
+
+models:
+
+  # ─────────────────────────────────────────────
+  # STAGING LAYER TESTS
+  # ─────────────────────────────────────────────
+
+  - name: stg_crm__accounts
+    description: "Cleaned Salesforce accounts — one row per account"
+    columns:
+      - name: account_id
+        tests: [unique, not_null]
+      - name: account_name
+        tests: [not_null]
+
+  - name: stg_crm__opportunities
+    description: "Cleaned Salesforce opportunities"
+    columns:
+      - name: opportunity_id
+        tests: [unique, not_null]
+      - name: account_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_crm__accounts')
+              field: account_id
+      - name: stage_name
+        tests:
+          - accepted_values:
+              values: ['Prospecting','Qualification','Proposal','Negotiation','Closed Won','Closed Lost']
+      - name: deal_amount_usd
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+  - name: stg_erp__orders
+    description: "Cleaned ERP orders"
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests: [not_null]
+      - name: order_status
+        tests:
+          - accepted_values:
+              values: ['PENDING','CONFIRMED','SHIPPED','DELIVERED','CANCELLED','REFUNDED']
+      - name: order_total_amount
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+  - name: stg_erp__order_items
+    description: "Cleaned ERP order line items"
+    columns:
+      - name: order_item_id
+        tests: [unique, not_null]
+      - name: quantity
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+      - name: unit_price
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+
+  # ─────────────────────────────────────────────
+  # MART LAYER TESTS
+  # ─────────────────────────────────────────────
+
+  - name: fct_revenue_monthly
+    description: "Monthly revenue aggregated per customer × product_category × month"
+    tests:
+      # Composite unique key test
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - customer_id
+            - product_category
+            - order_month
+    columns:
+      - name: gross_revenue
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+      - name: gross_margin_pct
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: "between -100 and 100"
+
+  - name: fct_sales_pipeline
+    description: "One row per opportunity in the sales pipeline"
+    columns:
+      - name: opportunity_id
+        tests: [unique, not_null]
+      - name: deal_amount_usd
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+      - name: close_probability_pct
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: "between 0 and 100"
+
+  - name: dim_customers
+    description: "Customer dimension combining CRM + ERP data"
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: customer_segment
+        tests:
+          - accepted_values:
+              values: ['Enterprise','Mid-Market','SMB','Micro']
+      - name: churn_status
+        tests:
+          - accepted_values:
+              values: ['Active','At-Risk','Churned']
+      - name: lifetime_revenue
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"

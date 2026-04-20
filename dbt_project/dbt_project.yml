@@ -1,0 +1,45 @@
+name: 'data_platform'
+version: '1.0.0'
+config-version: 2
+
+profile: 'data_platform'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  data_platform:
+    # Staging: raw source data, materialized as views (cheap, always fresh)
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ['staging']
+
+    # Intermediate: business logic building blocks
+    intermediate:
+      +materialized: ephemeral
+      +schema: intermediate
+      +tags: ['intermediate']
+
+    # Marts: final tables consumed by BI tools / analysts
+    marts:
+      +materialized: table
+      +tags: ['marts']
+      finance:
+        +schema: marts_finance
+      marketing:
+        +schema: marts_marketing
+      operations:
+        +schema: marts_operations
+
+vars:
+  # Default date range for incremental models
+  start_date: '2020-01-01'
+  end_date: '{{ run_started_at.strftime("%Y-%m-%d") }}'

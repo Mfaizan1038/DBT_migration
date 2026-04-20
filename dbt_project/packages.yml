@@ -1,0 +1,20 @@
+packages:
+  # dbt_utils: essential utility macros (unique combos, date spine, expression tests, etc.)
+  - package: dbt-labs/dbt_utils
+    version: [">=1.1.0", "<2.0.0"]
+
+  # dbt_expectations: Great Expectations-style tests for dbt
+  - package: calogica/dbt_expectations
+    version: [">=0.10.0", "<0.11.0"]
+
+  # Elementary: Data observability, anomaly detection, test result tracking
+  - package: elementary-data/elementary
+    version: [">=0.13.0", "<0.14.0"]
+
+  # audit_helper: Compare old vs new model outputs during migration
+  - package: dbt-labs/audit_helper
+    version: [">=0.9.0", "<1.0.0"]
+
+  # codegen: Auto-generate source/model YAML — saves manual typing
+  - package: dbt-labs/codegen
+    version: [">=0.12.0", "<1.0.0"]
